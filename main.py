@@ -5,8 +5,8 @@ import random
 from pathlib import Path
 import datetime as dt
 
-MY_EMAIL = os.environ.get("MY_EMAIL")
-PASSWORD = os.environ.get("PASSWORD")
+MY_EMAIL = os.environ.get("MY_EMAIL").strip()
+PASSWORD = os.environ.get("MY_PASSWORD").strip()
 
 df = pd.read_csv("birthdays.csv")
 bday_dict = {(row["month"], row["day"]): row for _, row in df.iterrows()}
