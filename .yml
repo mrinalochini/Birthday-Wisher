@@ -1,0 +1,2 @@
+- name: Schedule Workflow
+  uses: austenstone/schedule@v1.5
