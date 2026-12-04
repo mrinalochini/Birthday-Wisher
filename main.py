@@ -1,11 +1,12 @@
+import os
 import pandas as pd
 import smtplib
 import random
 from pathlib import Path
 import datetime as dt
 
-MY_EMAIL = "pagelochini@gmail.com"
-PASSWORD = "dwzh zocc zycw rlde"
+MY_EMAIL = os.environ.get("MY_EMAIL")
+PASSWORD = os.environ.get("PASSWORD")
 
 df = pd.read_csv("birthdays.csv")
 bday_dict = {(row["month"], row["day"]): row for _, row in df.iterrows()}
