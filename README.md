@@ -1,216 +1,153 @@
-# Run Your Python Script Daily (Free!)
+# 🎂 Automated Birthday Wisher
 
-This template runs your Python script automatically using GitHub Actions.
-
-**No server needed. No credit card. Completely free.**
+An automated Python script powered by **GitHub Actions** that checks a CSV list of birthdays every day and automatically sends a personalized birthday email using randomized letter templates.
 
 ---
 
-## Setup Instructions
+## ✨ Features
 
-### Step 1: Create Your Own Copy
-
-**<img width="1529" height="392" alt="image" src="https://github.com/user-attachments/assets/ad18c370-5d54-4cf0-aebf-4826c3928281" />
-**
-
-- Click the **"fork"** button at the top of this page
-
-You now have your own copy to edit!
-
-### Step 2: Enable the Github Action Workflows
-
-The workflows I created for you will be disabled automatically on your copy. You have to enable them. 
-
-- Click the green button **"I understand my workflows etc etc"**
- 
-<img width="834" height="349" alt="image" src="https://github.com/user-attachments/assets/296570ac-3800-40d6-9585-d501538cfc8c" />
-
-Obviously one should always (!) check before running random stuff on the internet ;) 
-And of course, once checked, the workflows need to be enabled:
-
-<img width="1547" height="895" alt="image" src="https://github.com/user-attachments/assets/d7fbd3c7-0215-44f8-bba7-8c04c3447b5a" />
-
+- **Zero-Server Automation:** Runs daily on a schedule via GitHub Actions—no need to keep your computer on or pay for cloud hosting.
+- **Personalized Messages:** Randomly selects a `.txt` template from `letter_templates/` and replaces `[NAME]` with the recipient's name.
+- **Timezone Aware:** Uses `Asia/Kolkata` (IST) so daily birthday checks match local calendar dates rather than UTC server time.
+- **Secure Credential Handling:** Reads email credentials from GitHub Repository Secrets via environment variables without exposing passwords in code.
 
 ---
 
-### Step 3: Add Your Code
+## 📁 Project Structure
 
-#### 3a. Copy your Python files
-
-Upload or copy-paste your Python code into `main.py`
-
-If you have other files your script needs (like `.csv` files or `.txt` templates),
-add those to the repository too.
-
-#### 3b. Make these two small changes to your code:
-
-**Change 1:** Add this import at the top of your file:
-
-```python
-import os
-```
-
-**Change 2:** Replace any hardcoded passwords/API keys with this pattern:
-
-```python
-# BEFORE (don't do this - secrets visible to everyone!)
-MY_EMAIL = "myemail@gmail.com"
-MY_PASSWORD = "mysecretpassword"
-
-# AFTER (secrets stored securely in GitHub)
-MY_EMAIL = os.environ.get("MY_EMAIL")
-MY_PASSWORD = os.environ.get("MY_PASSWORD")
-```
-
-#### 3c. Add your dependencies
-
-Open `requirements.txt` and list any packages your script needs:
-
-```python
-# For example:
-pandas
-requests
+```text
+scheduled-tasks/
+├── .github/
+│   └── workflows/
+│       └── main.yml           # GitHub Actions daily cron schedule & runner config
+├── letter_templates/
+│   ├── letter_1.txt           # Birthday message template 1 (uses [NAME] placeholder)
+│   ├── letter_2.txt           # Birthday message template 2
+│   └── letter_3.txt           # Birthday message template 3
+├── birthdays.csv              # Contact list with names, emails, and birth dates
+├── main.py                    # Core Python script
+└── README.md                  # Project documentation
 ```
 
 ---
 
-### Step 4: Add Your Secrets
+## 📋 Prerequisites
 
-**Never put passwords or API keys directly in your code!**
-
-GitHub Secrets keeps them safe and hidden.
-
-1. Go to your repository on GitHub
-2. Click **Settings** (top menu bar)
-3. Click **Secrets and variables** (left sidebar)
-4. Click **Actions**
-5. Click **"New repository secret"**
-6. Add each secret your script needs:
-
-| Name          | Value                               |
-| ------------- | ----------------------------------- |
-| `MY_EMAIL`    | your email address                  |
-| `MY_PASSWORD` | your email password or app password |
-
-> **Gmail Users:** You need an "App Password", not your regular password.
-> Get one here: https://myaccount.google.com/apppasswords
+1. **Python 3.10+** (for `zoneinfo` support and modern `pathlib` syntax)
+2. **A Gmail Account** with **2-Step Verification** enabled
+3. **A Google App Password** (16-character password generated under *Google Account → Security → App passwords*)
 
 ---
 
-### Step 5: Set Your Schedule
+## ⚙️ Setup & Configuration
 
-Edit the file `.github/workflows/scheduled.yml`
+### 1. Format `birthdays.csv`
+Ensure your `birthdays.csv` file in the root directory follows this exact header format:
 
-Find this line near the top:
+```csv
+name,email,year,month,day
+Alice,alice@example.com,1998,12,4
+Bob,bob@example.com,1995,7,19
+```
+
+### 2. Customize `letter_templates/`
+Add one or more `.txt` files inside the `letter_templates/` folder. Include the `[NAME]` placeholder wherever you want the recipient's name inserted:
+
+```text
+Dear [NAME],
+
+Wishing you a wonderful birthday filled with happiness and great memories!
+
+Best wishes,
+Your Name
+```
+
+### 3. Configure GitHub Secrets
+To keep your login credentials secure, store them as encrypted repository secrets:
+
+1. Open your repository on GitHub and go to **Settings → Secrets and variables → Actions**.
+2. Click **New repository secret** and add:
+   - **`MY_EMAIL`**: Your full Gmail address (e.g., `yourname@gmail.com`)
+   - **`MY_PASSWORD`**: Your 16-character Google App Password (without spaces)
+
+### 4. GitHub Actions Workflow (`.github/workflows/main.yml`)
+Ensure your workflow file is configured to install `pandas`, inject your secrets, and run on your desired schedule:
 
 ```yaml
-- cron: "0 9 * * *"
+name: Daily Birthday Wisher
+
+on:
+  schedule:
+    # Runs daily at 08:00 AM IST (02:30 UTC)
+    - cron: '30 2 * * *'
+  workflow_dispatch: # Allows manual runs from the Actions tab
+
+jobs:
+  send-wishes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install pandas
+
+      - name: Run birthday script
+        env:
+          MY_EMAIL: \${{ secrets.MY_EMAIL }}
+          MY_PASSWORD: \${{ secrets.MY_PASSWORD }}
+        run: python main.py
 ```
 
-Change the numbers to set your schedule:
+---
 
-```
-         ┌─ minute (0-59)
-         │  ┌─ hour (0-23) in UTC time
-         │  │
-    cron: '0 9 * * *'   means "run at 9:00 AM UTC every day"
-```
+## 💻 Running Locally (Optional)
 
-**Common schedules:**
-| What you want | Cron to use |
-|--------------|-------------|
-| 9:00 AM UTC | `'0 9 * * *'` |
-| 2:30 PM UTC | `'30 14 * * *'` |
-| Midnight UTC | `'0 0 * * *'` |
-| 6:00 PM UTC | `'0 18 * * *'` |
+If you want to test the script on your local machine before pushing changes:
 
-**Convert your local time to UTC:** https://time.is/UTC
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com
+   cd scheduled-tasks
+   ```
+
+2. **Install dependencies:**
+   ```bash
+   pip install pandas
+   ```
+
+3. **Set environment variables and run:**
+   - **macOS / Linux:**
+     ```bash
+     export MY_EMAIL="yourname@gmail.com"
+     export MY_PASSWORD="your16charapppassword"
+     python main.py
+     ```
+   - **Windows (PowerShell):**
+     ```powershell
+     \$env:MY_EMAIL="yourname@gmail.com"
+     \$env:MY_PASSWORD="your16charapppassword"
+     python main.py
+     ```
 
 ---
 
-### Step 6: Test Your Setup
+## 🛠️ Troubleshooting
 
-1. Go to the **Actions** tab in your repository
-2. Click **"Test Setup"** in the left sidebar
-3. Click **"Run workflow"** → **"Run workflow"**
-
-This checks that:
-- Your secrets are configured
-- All required files exist
-- Your Python code has no syntax errors
-
-If everything passes, you're ready to go!
-
-
-### Step 7: Run Your Script
-
-Once the test passes, try running your actual script:
-
-1. Go to the **Actions** tab
-2. Click **"Daily Script"** in the left sidebar
-3. Click **"Run workflow"** → **"Run workflow"**
-
-Watch it run! Click on the job to see the output.
-
-- Pro tip: it is useful to fail a run so that you can see what happens. There is no Console as such, so it can be confusing when a problem occurs. One common issue I've seen in the Q&A, for example, is forgetting to put the SMTP port number in the connection. 
-
-<img width="1509" height="1096" alt="image" src="https://github.com/user-attachments/assets/3f5e7fea-e1a5-4f90-afd6-8a695af7f529" />
-
+| Error | Cause | Fix |
+| :--- | :--- | :--- |
+| `socket.gaierror: Name or service not known` | Invalid SMTP host string (e.g., including `https://`) | Use `"https://gmail.com"` without any URL prefix. |
+| `smtplib.SMTPServerDisconnected` | Blank secret or regular Gmail password used | Verify `MY_EMAIL` and `MY_PASSWORD` in GitHub Secrets and use a 16-character Google App Password. |
+| `ModuleNotFoundError: No module named 'pandas'` | Missing dependency step in GitHub Actions | Add `run: pip install pandas` before running `main.py`. |
+| Email sends on the wrong day | GitHub runners default to UTC time | Ensure `ZoneInfo("Asia/Kolkata")` is used when fetching the current date. |
 
 ---
 
-## Checking If Your Script Ran
+## 📄 License
 
-1. Go to the **Actions** tab
-2. You'll see a list of all runs with green (success) or red (failed)
-3. Click on any run to see details
-4. Click on **"run"** to expand and see your script's output
-
----
-
-## Troubleshooting
-
-### "My script isn't running on schedule"
-
-- GitHub schedules can be delayed by 5-15 minutes (this is normal)
-- Your repository must have activity every 60 days, or GitHub pauses the schedule
-- Fix: Make any small commit to re-enable it
-
-### "Error: No module named 'pandas'" (or other package)
-
-- Add the missing package to `requirements.txt`
-- Make sure spelling matches exactly (case-sensitive)
-
-### "My secrets aren't working"
-
-- Secret names are case-sensitive: `MY_EMAIL` is different from `my_email`
-- In your code, use the exact same name: `os.environ.get("MY_EMAIL")`
-- In the workflow file, the secret must be passed to the script (already done in template)
-
-### "Email not sending"
-
-- Gmail requires an **App Password**, not your regular password
-- Check that "Less secure apps" is enabled (some providers)
-- Check the Actions log for error messages
-
----
-
-## Time Zone Reference
-
-To run at 9:00 AM in your local time, use this hour in UTC:
-
-| Your Location         | UTC Offset | Hour to use         |
-| --------------------- | ---------- | ------------------- |
-| London (GMT/BST)      | +0 / +1    | 9 or 8              |
-| Paris, Berlin (CET)   | +1         | 8                   |
-| New York (EST/EDT)    | -5 / -4    | 14 or 13            |
-| Chicago (CST/CDT)     | -6 / -5    | 15 or 14            |
-| Denver (MST/MDT)      | -7 / -6    | 16 or 15            |
-| Los Angeles (PST/PDT) | -8 / -7    | 17 or 16            |
-| Sydney (AEST/AEDT)    | +10 / +11  | 23 or 22 (prev day) |
-| Tokyo (JST)           | +9         | 0 (midnight)        |
-| India (IST)           | +5:30      | 3 (minute: 30)      |
-
-_Two values shown for locations with daylight saving time_
-
----
+This project is open-source and available under the [MIT License](LICENSE).
